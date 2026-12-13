@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LumiaUX</string>
+    <string name="xposed_description">Sistem paletini izler ve HyperOS ana ekranının native çizim kitaplığını algılar.</string>
+    <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowBackground">#11141A</item>
+        <item name="android:statusBarColor">#11141A</item>
+        <item name="android:navigationBarColor">#11141A</item>
+        <item name="android:colorAccent">#BCD0FF</item>
+    </style>
+</resources>
