@@ -382,9 +382,12 @@ public final class MainActivity extends Activity {
             Map<String, File> images = new LinkedHashMap<>();
             PackageManager pm = getPackageManager();
             File layers = new File(staging, "layers");
-            boolean adaptive = getSharedPreferences("material", MODE_PRIVATE).getBoolean("adaptive", false);
+            // HyperOS 4 can leave a rectangular app surface behind transparent
+            // foregrounds on close. Keep direct application flat even on upgrades.
+            boolean adaptive = destination != null && style == 2
+                    && getSharedPreferences("material", MODE_PRIVATE).getBoolean("adaptive", false);
             boolean solid = getSharedPreferences("material", MODE_PRIVATE).getBoolean("solid", true);
-            if (style == 2 && !layers.mkdir()) throw new IOException(UiLanguage.pick("Could not create layer folder.", "Katman dizini oluşturulamadı."));
+            if (adaptive && !layers.mkdir()) throw new IOException(UiLanguage.pick("Could not create layer folder.", "Katman dizini oluşturulamadı."));
             int fallbackCount = 0;
             for (App app : targets) {
                 Bitmap icon;

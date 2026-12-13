@@ -52,7 +52,7 @@ final class GlassControls {
         solid.setOnCheckedChangeListener((v, enabled) -> update());
         panel.addView(solid);
         adaptive = new CheckBox(activity);
-        adaptive.setText(UiLanguage.pick("Layered icons · experimental", "Katmanlı ikonlar · deneysel"));
+        adaptive.setText(UiLanguage.pick("Layered icons · MTZ export only (experimental)", "Katmanlı ikonlar · yalnızca MTZ dışa aktarımı (deneysel)"));
         adaptive.setChecked(prefs.getBoolean("adaptive", false));
         panel.addView(adaptive);
         frost = new CheckBox(activity);
