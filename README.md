@@ -1,33 +1,99 @@
-<img src="logo.svg" alt="LumiaUX" width="88">
+<p align="center">
+  <img src="logo.svg" width="110" alt="LumiaUX">
+</p>
 
-# LumiaUX
+<h1 align="center">LumiaUX</h1>
 
-Beta 3 starts in English. Change it under **Options → Language**.
+<p align="center">
+  A new look for your HyperOS home screen.
+</p>
 
-[Download beta 3](https://github.com/Taha4ed/LumiaUX/releases/tag/v0.1.0-beta.3) · [Türkçe](README.tr.md) · [Build](BUILD.md) · [GPL v3](COPYING)
+<p align="center">
+  <a href="https://github.com/Taha4ed/LumiaUX/releases">Download</a> ·
+  <a href="README.tr.md">Türkçe</a> ·
+  <a href="BUILD.md">Build</a> ·
+  <a href="COPYING">License</a>
+</p>
 
-LumiaUX creates custom icon themes for Xiaomi HyperOS 4. Preview a glass finish, adjust the light and logo size, then apply the theme or export an MTZ file. The interface is in Turkish.
+---
 
-**Experimental ARM64 beta.** Development testing used a Xiaomi 15 with the Rust/Flutter system launcher 8.01.02.7719. Other devices and ROMs are unverified. Direct application modifies the system icon archive using root. Save your current theme before testing.
+## About
 
-## Try it
+LumiaUX is an open-source icon customization tool for Xiaomi HyperOS.
+Create personalized icon themes with glass effects, dynamic colors
+and customizable visual styles.
 
-1. Download the signed APK from Releases. If you used the earlier HyperOS development port, restore its original theme first. LumiaUX has a separate package and cannot read that backup.
-2. Open **Choose theme**. Choose **Customize glass** to preview the materials. Save with **Save** and choose **Liquid Glass**. Monet and Flux-inspired styles are also available.
-3. Approve root access only if you want direct application. Tap **Restart launcher** after generation finishes. To export without writing the system archive, use **Options → Export all apps to MTZ**.
-4. For wallpaper refraction, open **Options → Set glass wallpaper**, choose a photo, position the lenses and preview the live wallpaper. Placement is manual.
+## Features
 
-**Before uninstalling or clearing data**, choose **Options → Restore original theme**, restart the launcher and verify your icons. The backup lives in the app’s private storage. If another theme replaced the active archive, restore it through Xiaomi Themes.
+- Liquid Glass icon styling
+- Monet and Flux-inspired themes
+- Wallpaper-based color palettes
+- Adjustable transparency and reflections
+- Customizable lighting, shadows and refraction
+- Icon size and corner radius controls
+- Live icon previews
+- Custom icons and icon pack support
+- MTZ theme export
+- Built-in launcher restart
+- English and Turkish language support
 
-## Limits and optional modules
+## Requirements
 
-- Some icons can stretch briefly during the return-to-home animation. The beta does not change launcher transitions.
-- The theme uses static PNGs. Wallpaper lenses do not follow icons across pages. Individual logo extraction and local MTZ import vary by app and ROM.
-- LSPosed is optional. System UI scope listens for palette changes. System Launcher scope only detects native library loading. Neither is required for theme generation.
-- Report issues with your device, ROM, launcher version and reproduction steps. Crop out personal information.
+- Xiaomi HyperOS 4
+- Root access for direct theme application
+- LSPosed
 
-## Origin and license
+## Installation
 
-Independent adaptation of [CherryPick Icons v0.3.3](https://github.com/immorgue/CherryPick-Icons/tree/v0.3.3) by immorgue and contributors. LumiaUX adds a HyperOS theme writer, system glyphs, glass controls and manual wallpaper lenses. Modified 2026-12-13. No affiliation with Xiaomi or the original project.
+1. Download the APK from [Releases](https://github.com/Taha4ed/LumiaUX/releases).
+2. Install and open LumiaUX.
+3. Choose a theme and customize your icons.
+4. Apply the theme or export it as an MTZ file.
+5. Restart the launcher if needed.
 
-Distributed under [GNU GPL v3](COPYING), without warranty. See [credits and third-party licenses](THIRD_PARTY_NOTICES.md).
+## Compatibility
+
+LumiaUX is designed for HyperOS 4, including the Rust/Flutter-based
+System Launcher.
+
+Compatibility may vary depending on your device, ROM and launcher
+version.
+
+## Known Limitations
+
+- Some icons may require additional optimization.
+- Launcher animation compatibility may vary.
+- Wallpaper refraction requires manual lens positioning.
+- Icon themes use static PNG assets.
+
+## Disclaimer
+
+LumiaUX is experimental software. Direct theme application modifies
+system theme files using root access.
+
+Back up your current theme before applying changes.
+
+Restore the original theme before uninstalling the application
+or clearing its data.
+
+Use at your own risk.
+
+## Feedback
+
+Found a bug or have a suggestion?
+
+Open an [Issue](https://github.com/Taha4ed/LumiaUX/issues) and include
+your device model, HyperOS version and launcher version.
+
+## Credits
+
+Based in part on [CherryPick Icons](https://github.com/immorgue/CherryPick-Icons)
+by immorgue and contributors.
+
+Special thanks to the open-source Android customization community.
+
+See [Third-Party Notices](THIRD_PARTY_NOTICES.md) for additional credits.
+
+## License
+
+Licensed under the [GNU GPL v3](COPYING).
