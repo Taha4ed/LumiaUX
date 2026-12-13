@@ -2,7 +2,9 @@
 
 # LumiaUX
 
-[Download beta 1](https://github.com/Taha4ed/LumiaUX/releases/tag/v0.1.0-beta.1) · [Türkçe](README.tr.md) · [Build](BUILD.md) · [GPL v3](COPYING)
+Beta 3 starts in English. Change it under **Options → Language**.
+
+[Download beta 3](https://github.com/Taha4ed/LumiaUX/releases/tag/v0.1.0-beta.3) · [Türkçe](README.tr.md) · [Build](BUILD.md) · [GPL v3](COPYING)
 
 LumiaUX creates custom icon themes for Xiaomi HyperOS 4. Preview a glass finish, adjust the light and logo size, then apply the theme or export an MTZ file. The interface is in Turkish.
 
@@ -11,11 +13,11 @@ LumiaUX creates custom icon themes for Xiaomi HyperOS 4. Preview a glass finish,
 ## Try it
 
 1. Download the signed APK from Releases. If you used the earlier HyperOS development port, restore its original theme first. LumiaUX has a separate package and cannot read that backup.
-2. Open **Tüm ikonları temala**. Choose **Camı özelleştir** to preview the materials. Save with **Kaydet** and choose **Liquid Glass**. Monet and Flux-inspired styles are also available.
-3. Approve root access only if you want direct application. Tap **System Launcher’ı yeniden başlat** after generation finishes. To export without writing the system archive, use **Seçenekler → Tüm uygulamaları MTZ’ye aktar**.
-4. For wallpaper refraction, open **Seçenekler → Cam duvar kâğıdını ayarla**, choose a photo, position the lenses and preview the live wallpaper. Placement is manual.
+2. Open **Choose theme**. Choose **Customize glass** to preview the materials. Save with **Save** and choose **Liquid Glass**. Monet and Flux-inspired styles are also available.
+3. Approve root access only if you want direct application. Tap **Restart launcher** after generation finishes. To export without writing the system archive, use **Options → Export all apps to MTZ**.
+4. For wallpaper refraction, open **Options → Set glass wallpaper**, choose a photo, position the lenses and preview the live wallpaper. Placement is manual.
 
-**Before uninstalling or clearing data**, choose **Seçenekler → Özgün temayı geri yükle**, restart the launcher and verify your icons. The backup lives in the app’s private storage. If another theme replaced the active archive, restore it through Xiaomi Themes.
+**Before uninstalling or clearing data**, choose **Options → Restore original theme**, restart the launcher and verify your icons. The backup lives in the app’s private storage. If another theme replaced the active archive, restore it through Xiaomi Themes.
 
 ## Limits and optional modules
 

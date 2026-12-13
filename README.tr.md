@@ -2,7 +2,9 @@
 
 # LumiaUX
 
-[Beta 1’i indir](https://github.com/Taha4ed/LumiaUX/releases/tag/v0.1.0-beta.1) · [English](README.md) · [Derleme](BUILD.md)
+Beta 3 İngilizce açılır. Türkçeye geçmek için **Options → Language → Türkçe** yolunu kullan.
+
+[Beta 3’ü indir](https://github.com/Taha4ed/LumiaUX/releases/tag/v0.1.0-beta.3) · [English](README.md) · [Derleme](BUILD.md)
 
 LumiaUX, Xiaomi HyperOS 4 için ikon temaları üretir. Camın derinliğini, renk tonunu, ışık yönünü ve logo boyutunu önizleyebilir, ardından temayı uygulayabilir veya MTZ olarak dışa aktarabilirsin.
 
@@ -11,8 +13,8 @@ LumiaUX, Xiaomi HyperOS 4 için ikon temaları üretir. Camın derinliğini, ren
 ## Kurulum ve geri dönüş
 
 1. Önceki HyperOS deneme sürümünü kullanıyorsan önce o uygulamadan özgün temayı geri yükle. LumiaUX ayrı kurulur ve eski uygulamanın yedeğine erişemez.
-2. APK’yı kur. **Tüm ikonları temala → Camı özelleştir** menüsünde bir görünüm seç. **Kaydet → Liquid Glass** ile uygula. Monet ve Flux esintili stiller de var.
-3. İşlem bitince **System Launcher’ı yeniden başlat** düğmesine dokun. Sisteme yazmadan dosya üretmek için **Seçenekler → Tüm uygulamaları MTZ’ye aktar** yolunu kullan.
+2. APK’yı kur. **Tema seç → Camı özelleştir** menüsünde bir görünüm seç. **Kaydet → Liquid Glass** ile uygula. Monet ve Flux esintili stiller de var.
+3. İşlem bitince **Başlatıcıyı yenile** düğmesine dokun. Sisteme yazmadan dosya üretmek için **Seçenekler → Tüm uygulamaları MTZ’ye aktar** yolunu kullan.
 4. Canlı kırılma için **Seçenekler → Cam duvar kâğıdını ayarla** bölümünde fotoğrafını seç, mercekleri ikonların altına yerleştir ve önizle.
 5. **Uygulamayı silmeden veya verilerini temizlemeden önce** Seçenekler → Özgün temayı geri yükle adımını tamamla. Başlatıcıyı yeniden başlatıp sonucu kontrol et. Yedek uygulamanın özel alanında tutulur. Etkin arşivi başka bir tema değiştirdiyse Xiaomi Temalar üzerinden geri dön.
 
