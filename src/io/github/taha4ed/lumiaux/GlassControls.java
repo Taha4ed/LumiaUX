@@ -43,80 +43,87 @@ final class GlassControls {
     void show(Runnable done) {
         mode = new Spinner(activity);
         mode.setAdapter(new ArrayAdapter<>(activity, android.R.layout.simple_spinner_dropdown_item,
-                new String[]{"Sistem görünümü", "Açık cam", "Koyu cam"}));
+                new String[]{UiLanguage.pick("Follow system", "Sistem görünümü"), UiLanguage.pick("Light glass", "Açık cam"), UiLanguage.pick("Dark glass", "Koyu cam")}));
         mode.setSelection(prefs.getInt("mode", 0));
         panel.addView(mode);
         solid = new CheckBox(activity);
-        solid.setText("Opak cam tabanı");
+        solid.setText(UiLanguage.pick("Opaque glass base", "Opak cam tabanı"));
         solid.setChecked(prefs.getBoolean("solid", true));
         solid.setOnCheckedChangeListener((v, enabled) -> update());
         panel.addView(solid);
         adaptive = new CheckBox(activity);
-        adaptive.setText("Katmanlı ikonlar · deneysel");
+        adaptive.setText(UiLanguage.pick("Layered icons · experimental", "Katmanlı ikonlar · deneysel"));
         adaptive.setChecked(prefs.getBoolean("adaptive", false));
         panel.addView(adaptive);
         frost = new CheckBox(activity);
-        frost.setText("Kristal · yumuşak beyaz kenar");
+        frost.setText(UiLanguage.pick("Crystal · soft white rim", "Kristal · yumuşak beyaz kenar"));
         frost.setChecked(prefs.getBoolean("frost", false));
         frost.setOnCheckedChangeListener((v, enabled) -> update());
         panel.addView(frost);
         tint = new CheckBox(activity);
-        tint.setText("Renkli cam ve logo");
+        tint.setText(UiLanguage.pick("Tint glass and logo", "Renkli cam ve logo"));
         tint.setChecked(prefs.getBoolean("tint", false));
         panel.addView(tint);
-        hue = slider("Renk tonu", "°", 0, 359, prefs.getInt("hue", 210));
+        hue = slider(UiLanguage.pick("Tint", "Renk tonu"), "°", 0, 359, prefs.getInt("hue", 210));
         hue.setEnabled(tint.isChecked());
         tint.setOnCheckedChangeListener((v, enabled) -> {
             hue.setEnabled(enabled);
             update();
         });
-        opacity = slider("Cam opaklığı", "%", 8, 90, prefs.getInt("opacity", 32));
-        size = slider("Logo boyutu", " px", 130, 204, prefs.getInt("size", 180));
-        reflect = slider("Yansıma", "%", 0, 100, prefs.getInt("reflect", 70));
-        edgeLight = slider("Kenar aydınlığı", "%", 0, 100, prefs.getInt("edgeLight", 30));
-        edgeShadow = slider("Kenar gölgesi", "%", 0, 100, prefs.getInt("edgeShadow", 15));
-        margin = slider("İkon dış boşluğu", " px", 0, 22, prefs.getInt("margin", 0));
-        radius = slider("Köşe yarıçapı", " px", 24, 121, prefs.getInt("radius", 65));
-        angle = slider("Işık yönü", "°", 0, 358, prefs.getInt("angle", 0));
-        width = slider("Kenar genişliği", " px", 2, 64, prefs.getInt("width", 11));
-        inkAlpha = slider("Logo opaklığı", "%", 45, 100, prefs.getInt("inkAlpha", 100));
-        LinearLayout styles = new LinearLayout(activity);
-        String[] names = {"Buz", "Gece", "İnci"};
-        for (int i=0; i<names.length; i++) {
-            int index=i;
-            Button b=new Button(activity);
-            b.setText(names[i]);
-            b.setAllCaps(false);
-            b.setOnClickListener(v -> preset(index));
-            styles.addView(b, new LinearLayout.LayoutParams(0,-2,1));
-        }
-        panel.addView(styles,0);
-        Button crystal = new Button(activity);
-        crystal.setText("Kristal cam");
-        crystal.setAllCaps(false);
-        crystal.setOnClickListener(v -> preset(3));
-        panel.addView(crystal, 0);
+        opacity = slider(UiLanguage.pick("Glass opacity", "Cam opaklığı"), "%", 8, 90, prefs.getInt("opacity", 32));
+        size = slider(UiLanguage.pick("Logo size", "Logo boyutu"), " px", 130, 204, prefs.getInt("size", 180));
+        reflect = slider(UiLanguage.pick("Reflection", "Yansıma"), "%", 0, 100, prefs.getInt("reflect", 70));
+        edgeLight = slider(UiLanguage.pick("Edge highlight", "Kenar aydınlığı"), "%", 0, 100, prefs.getInt("edgeLight", 30));
+        edgeShadow = slider(UiLanguage.pick("Edge shadow", "Kenar gölgesi"), "%", 0, 100, prefs.getInt("edgeShadow", 15));
+        margin = slider(UiLanguage.pick("Icon padding", "İkon dış boşluğu"), " px", 0, 22, prefs.getInt("margin", 0));
+        radius = slider(UiLanguage.pick("Corner radius", "Köşe yarıçapı"), " px", 24, 121, prefs.getInt("radius", 65));
+        angle = slider(UiLanguage.pick("Light direction", "Işık yönü"), "°", 0, 358, prefs.getInt("angle", 0));
+        width = slider(UiLanguage.pick("Edge width", "Kenar genişliği"), " px", 2, 64, prefs.getInt("width", 11));
+        inkAlpha = slider(UiLanguage.pick("Logo opacity", "Logo opaklığı"), "%", 45, 100, prefs.getInt("inkAlpha", 100));
         cherry = new CheckBox(activity);
-        cherry.setText("LumiaUX · canlı kırılma");
+        cherry.setText(UiLanguage.pick("LumiaUX · live refraction", "LumiaUX · canlı kırılma"));
         cherry.setChecked(prefs.getBoolean("cherry", false));
         cherry.setOnCheckedChangeListener((v,on) -> update());
         panel.addView(cherry, 0);
-        relief = slider("Cam derinliği", "%", 0, 100, prefs.getInt("relief",0));
-        bend = slider("Kırılma", "%", 0, 100, prefs.getInt("bend",72));
-        spread = slider("Renk ayrışması", "%", 0, 100, prefs.getInt("spread",25));
+        relief = slider(UiLanguage.pick("Glass depth", "Cam derinliği"), "%", 0, 100, prefs.getInt("relief",0));
+        bend = slider(UiLanguage.pick("Refraction", "Kırılma"), "%", 0, 100, prefs.getInt("bend",72));
+        spread = slider(UiLanguage.pick("Color dispersion", "Renk ayrışması"), "%", 0, 100, prefs.getInt("spread",25));
         TextView note = new TextView(activity);
-        note.setText("Ana ekranda kırılma için Seçenekler → Cam duvar kâğıdını ayarla. Mercekleri ikonların altına yerleştir.");
-        panel.addView(note,0);
-        Button original = new Button(activity);
-        original.setText("LumiaUX · Saf cam");
-        original.setAllCaps(false);
-        original.setOnClickListener(v -> preset(4));
-        panel.addView(original,0);
-        Button liquid = new Button(activity);
-        liquid.setText("Sıvı cam · derinlik ve yansıma");
-        liquid.setAllCaps(false);
-        liquid.setOnClickListener(v -> preset(5));
-        panel.addView(liquid,0);
+        note.setText(UiLanguage.pick("For home screen refraction, go to Options → Set glass wallpaper. Position the lenses under the icons.", "Ana ekranda kırılma için Seçenekler → Cam duvar kâğıdını ayarla. Mercekleri ikonların altına yerleştir."));
+        note.setTextColor(0xffb2b8ce);
+        note.setTextSize(13);
+        note.setText(UiLanguage.pick("For live refraction, set the glass wallpaper in Options.", "Canlı kırılma için Seçenekler menüsünden cam duvar kâğıdını ayarla."));
+        panel.addView(note);
+        int gap=Math.round(activity.getResources().getDisplayMetrics().density*4);
+        String[] names={UiLanguage.pick("Ice", "Buz"),UiLanguage.pick("Night", "Gece"),UiLanguage.pick("Pearl", "İnci"),UiLanguage.pick("Crystal", "Kristal"),UiLanguage.pick("Clear", "Saf cam"),UiLanguage.pick("Liquid", "Sıvı cam")};
+        Button[] choices=new Button[6];
+        for(int row=0; row<2; row++){
+            LinearLayout group=new LinearLayout(activity);
+            for(int col=0; col<3; col++){
+                int index=(1-row)*3+col;
+                Button choice=new Button(activity);
+                choices[index]=choice;
+                choice.setText(names[index]);
+                choice.setAllCaps(false);
+                choice.setTextSize(14);
+                choice.setPadding(0,0,0,0);
+                styleButton(choice,false,gap);
+                choice.setOnClickListener(v -> {
+                    for(Button item:choices) styleButton(item,item==v,gap);
+                    preset(index);
+                });
+                LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(0,gap*12,1);
+                cell.setMargins(gap,gap,gap,gap);
+                group.addView(choice,cell);
+            }
+            panel.addView(group,row);
+        }
+        TextView heading=new TextView(activity);
+        heading.setText(UiLanguage.pick("Presets", "Hazır stiller"));
+        heading.setTextSize(16);
+        heading.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        heading.setPadding(gap,gap*3,0,gap);
+        panel.addView(heading,0);
         LinearLayout layout = new LinearLayout(activity);
         layout.setOrientation(LinearLayout.VERTICAL);
         strip = new LinearLayout(activity) {
@@ -161,17 +168,17 @@ final class GlassControls {
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(panel);
         layout.addView(scroll, new LinearLayout.LayoutParams(-1, -2, 1));
-        new AlertDialog.Builder(activity).setTitle("Liquid Glass").setView(layout)
+        new AlertDialog.Builder(activity).setTitle(UiLanguage.pick("Edit glass", "Camı düzenle")).setView(layout)
                 .setOnDismissListener(dialog -> {
                     closed = true;
                     panel.removeCallbacks(render);
                 })
-                .setNegativeButton("Vazgeç", null)
-                .setNeutralButton("Sıfırla", (d,i) -> {
+                .setNegativeButton(UiLanguage.pick("Cancel", "Vazgeç"), null)
+                .setNeutralButton(UiLanguage.pick("Reset", "Sıfırla"), (d,i) -> {
                     prefs.edit().clear().apply();
                     done.run();
                 })
-                .setPositiveButton("Kaydet", (d,i) -> {
+                .setPositiveButton(UiLanguage.pick("Save", "Kaydet"), (d,i) -> {
                     prefs.edit().putInt("mode", mode.getSelectedItemPosition()).putBoolean("tint", tint.isChecked())
                             .putInt("hue", hue.getProgress()).putInt("opacity", opacity.getProgress())
                             .putInt("size", size.getProgress()).putInt("reflect", reflect.getProgress())
@@ -185,6 +192,14 @@ final class GlassControls {
                     done.run();
                 }).show();
         update();
+    }
+
+    private void styleButton(Button button,boolean selected,int gap) {
+        GradientDrawable bg=new GradientDrawable();
+        bg.setColor(selected ? 0xff82e8db : 0xff292e43);
+        bg.setCornerRadius(gap*4);
+        button.setBackground(bg);
+        button.setTextColor(selected ? 0xff102034 : Color.WHITE);
     }
 
     private void preset(int i) {
@@ -287,7 +302,8 @@ final class GlassControls {
 
     private SeekBar slider(String label, String suffix, int min, int max, int initial) {
         TextView description = new TextView(activity);
-        description.setTextSize(16);
+        description.setTextSize(14);
+        description.setPadding(0,12,0,0);
         panel.addView(description);
         SeekBar bar = new SeekBar(activity);
         bar.setMin(min);

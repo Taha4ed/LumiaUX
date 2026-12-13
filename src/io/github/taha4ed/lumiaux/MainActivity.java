@@ -48,13 +48,17 @@ import java.util.concurrent.Executors;
 import com.cosmod.launcherglass.hyperos.CherryRenderer;
 
 public final class MainActivity extends Activity {
+    @Override protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(UiLanguage.localized(base));
+    }
+
     private static final int PICK_IMAGE = 11;
     private static final int EXPORT_THEME = 12;
     private static final int EXPORT_PRESET = 13;
     private static final int TEXT = Color.rgb(239, 242, 251);
     private static final int SECONDARY = Color.rgb(180, 190, 210);
-    private static final int ACCENT = Color.rgb(188, 208, 255);
-    private static final int SURFACE = Color.rgb(31, 38, 53);
+    private static final int ACCENT = 0xff82e8db;
+    private static final int SURFACE = 0xff1c2030;
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private final List<App> apps = new ArrayList<>();
     private final List<App> filtered = new ArrayList<>();
@@ -77,17 +81,20 @@ public final class MainActivity extends Activity {
         if (saved != null) imageTarget = saved.getString("imageTarget");
         if (saved != null) exportStyle = saved.getInt("exportStyle");
         createScreen();
-        runTask("Uygulamalar yükleniyor…", () -> {
+        runTask(UiLanguage.pick("Loading apps…", "Uygulamalar yükleniyor…"), () -> {
             List<App> loaded = installedApps();
             String version = nativeTheme.launcherVersion();
             runOnUiThread(() -> {
                 if (isDestroyed()) return;
                 apps.clear();
                 apps.addAll(loaded);
-                launcher.setText(version);
+                java.util.regex.Matcher number = java.util.regex.Pattern.compile("[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+").matcher(version);
+                launcher.setText(number.find() ? "Launcher " + number.group() : version);
+                launcher.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("System Launcher")
+                        .setMessage(version).setPositiveButton(UiLanguage.pick("OK", "Tamam"),null).show());
                 filter();
             });
-            return loaded.size() + " uygulama · " + store.all().size() + " özel ikon";
+            return loaded.size() + UiLanguage.pick(" apps · ", " uygulama · ") + store.all().size() + UiLanguage.pick(" custom icons", " özel ikon");
         });
     }
 
@@ -101,7 +108,7 @@ public final class MainActivity extends Activity {
         super.onResume();
         long latest = getSharedPreferences(PaletteReceiver.PREFS, MODE_PRIVATE).getLong("last_event", 0);
         if (latest > paletteEvent && pendingJobs == 0) {
-            status.setText("LSPosed palet değişikliğini algıladı. İkonları güncellemek için stili yeniden uygula.");
+            status.setText(UiLanguage.pick("LSPosed detected a palette change. Reapply the style to update your icons.", "LSPosed palet değişikliğini algıladı. İkonları güncellemek için stili yeniden uygula."));
         }
         paletteEvent = latest;
     }
@@ -110,37 +117,80 @@ public final class MainActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(18), dp(15), dp(18), 0);
-        TextView title = text("LumiaUX", 28, TEXT);
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.app_icon);
+        header.addView(logo, new LinearLayout.LayoutParams(dp(38),dp(38)));
+        TextView title = text("LumiaUX", 24, TEXT);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        root.addView(title);
-        launcher = text("Launcher sürümü okunuyor…", 13, SECONDARY);
-        launcher.setPadding(0, dp(4), 0, dp(10));
-        root.addView(launcher);
-
-        LinearLayout buttons = new LinearLayout(this);
-        Button theme = button("Tüm ikonları temala", true);
-        Button options = button("Seçenekler", false);
-        LinearLayout.LayoutParams first = new LinearLayout.LayoutParams(0, dp(48), 1);
-        first.rightMargin = dp(8);
-        buttons.addView(theme, first);
-        buttons.addView(options, new LinearLayout.LayoutParams(0, dp(48), 1));
-        theme.setOnClickListener(v -> { if (pendingJobs == 0) showPresets(false); });
+        title.setPadding(dp(10),0,0,0);
+        header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        Button options = button(UiLanguage.pick("Options", "Seçenekler"), false);
         options.setOnClickListener(v -> showOptions());
-        root.addView(buttons);
-        restart = button("System Launcher’ı yeniden başlat", false);
-        restart.setOnClickListener(v -> restartLauncher());
-        LinearLayout.LayoutParams restartLayout = new LinearLayout.LayoutParams(-1, -2);
-        restartLayout.topMargin = dp(8);
-        restart.setMinimumHeight(dp(48));
-        root.addView(restart, restartLayout);
+        header.addView(options,new LinearLayout.LayoutParams(-2,dp(46)));
+        root.addView(header);
 
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable sky = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xff384582,0xff7764ae,0xff5ca8ae});
+        sky.setCornerRadius(dp(24));
+        card.setBackground(sky);
+        card.setPadding(dp(16),dp(12),dp(16),dp(14));
+        TextView label = text(UiLanguage.pick("Glass preview", "Cam önizlemesi"),16,Color.WHITE);
+        label.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        card.addView(label);
+        LinearLayout samples = new LinearLayout(this);
+        card.addView(samples,new LinearLayout.LayoutParams(-1,dp(84)));
+        Runnable preview = () -> renderSamples(samples);
+        preview.run();
+        Button customize = button(UiLanguage.pick("Edit glass", "Camı düzenle"),false);
+        customize.setOnClickListener(v -> {
+            if (pendingJobs==0) new GlassControls(this).show(() -> {
+                preview.run();
+                showPresets(false);
+            });
+        });
+        card.setOnClickListener(v -> customize.performClick());
+        LinearLayout actions = new LinearLayout(this);
+        LinearLayout.LayoutParams first = new LinearLayout.LayoutParams(0,dp(48),1);
+        first.rightMargin=dp(8);
+        actions.addView(customize,first);
+        Button theme = button(UiLanguage.pick("Choose theme", "Tema seç"),true);
+        theme.setOnClickListener(v -> { if (pendingJobs==0) showPresets(false); });
+        actions.addView(theme,new LinearLayout.LayoutParams(0,dp(48),1));
+        card.addView(actions);
+        LinearLayout.LayoutParams space = new LinearLayout.LayoutParams(-1,-2);
+        space.topMargin=dp(14);
+        root.addView(card,space);
+
+        LinearLayout tools = new LinearLayout(this);
+        tools.setGravity(Gravity.CENTER_VERTICAL);
+        launcher = text("",12,SECONDARY);
+        launcher.setSingleLine(true);
+        launcher.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        tools.addView(launcher,new LinearLayout.LayoutParams(0,-2,1));
+        restart=button(UiLanguage.pick("Restart launcher", "Başlatıcıyı yenile"),false);
+        restart.setOnClickListener(v -> restartLauncher());
+        tools.addView(restart,new LinearLayout.LayoutParams(-2,dp(46)));
+        LinearLayout.LayoutParams bar=new LinearLayout.LayoutParams(-1,-2);
+        bar.topMargin=dp(10);
+        root.addView(tools,bar);
+        root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
+            boolean compact=b-t<dp(540);
+            card.setVisibility(compact ? View.GONE : View.VISIBLE);
+            tools.setVisibility(compact && search.hasFocus() ? View.GONE : View.VISIBLE);
+        });
         status = text("", 14, SECONDARY);
         status.setPadding(0, dp(9), 0, dp(8));
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         root.addView(status);
 
         search = new EditText(this);
-        search.setHint("Uygulama ara");
+        search.setHint(UiLanguage.pick("Search apps", "Uygulamalarda ara"));
+        search.setHintTextColor(SECONDARY);
+        search.setTextColor(TEXT);
         search.setSingleLine(true);
         search.setTextSize(16);
         search.setPadding(dp(12), 0, dp(12), 0);
@@ -153,7 +203,8 @@ public final class MainActivity extends Activity {
         root.addView(search, new LinearLayout.LayoutParams(-1, dp(48)));
 
         ListView list = new ListView(this);
-        list.setDividerHeight(1);
+        list.setDivider(null);
+        list.setVerticalScrollBarEnabled(false);
         list.setClipToPadding(false);
         list.setPadding(0, dp(8), 0, dp(10));
         list.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1));
@@ -166,6 +217,36 @@ public final class MainActivity extends Activity {
         root.setFocusableInTouchMode(true);
         setContentView(root);
         root.requestFocus();
+    }
+
+    private LinearLayout previewRow;
+
+    private void renderSamples(LinearLayout row) {
+        previewRow=row;
+        Bundle draft=new Bundle();
+        getSharedPreferences("material",MODE_PRIVATE).getAll().forEach((key,value) -> {
+            if (value instanceof Integer) draft.putInt(key,(Integer)value);
+            if (value instanceof Boolean) draft.putBoolean(key,(Boolean)value);
+        });
+        int mode=draft.getInt("mode",0);
+        boolean dark=mode==2 || (mode==0 && (getResources().getConfiguration().uiMode & 48)==32);
+        IO.execute(() -> {
+            String[] ids={"com.android.contacts.activities.TwelveKeyDialer","com.android.settings",
+                    "com.miui.securitymanager","com.android.camera"};
+            Bitmap[] icons=new Bitmap[ids.length];
+            for(int i=0;i<ids.length;i++)
+                icons[i]=CherryRenderer.preview(getApplicationContext(),draft,dark,ids[i]);
+            runOnUiThread(() -> {
+                if(isDestroyed()) return;
+                row.removeAllViews();
+                for(Bitmap bitmap:icons){
+                    ImageView icon=new ImageView(this);
+                    icon.setPadding(dp(4),dp(6),dp(4),dp(6));
+                    icon.setImageBitmap(bitmap);
+                    row.addView(icon,new LinearLayout.LayoutParams(0,-1,1));
+                }
+            });
+        });
     }
 
     private List<App> installedApps() {
@@ -198,17 +279,17 @@ public final class MainActivity extends Activity {
 
     private void editIcon(App app) {
         String[] actions = store.has(app.pkg)
-                ? new String[]{"Galeriden resim seç", "Özel ikonu kaldır"}
-                : new String[]{"Galeriden resim seç"};
+                ? new String[]{UiLanguage.pick("Choose from gallery", "Galeriden resim seç"), UiLanguage.pick("Remove custom icon", "Özel ikonu kaldır")}
+                : new String[]{UiLanguage.pick("Choose from gallery", "Galeriden resim seç")};
         new AlertDialog.Builder(this).setTitle(app.label).setItems(actions, (dialog, index) -> {
             if (index == 0) {
                 imageTarget = app.pkg;
                 pickDocument(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                         .setType("image/*"), PICK_IMAGE);
             } else {
-                runTask("İkon kaldırılıyor…", () -> {
+                runTask(UiLanguage.pick("Removing icon…", "İkon kaldırılıyor…"), () -> {
                     store.remove(app.pkg);
-                    return app.label + " seçimi kaldırıldı. Değişiklik için temayı uygula.";
+                    return app.label + UiLanguage.pick(" selection cleared. Apply the theme to see changes.", " seçimi kaldırıldı. Değişiklik için temayı uygula.");
                 });
             }
         }).show();
@@ -216,21 +297,22 @@ public final class MainActivity extends Activity {
 
     private void showOptions() {
         if (pendingJobs != 0) return;
-        String[] choices = {"Tüm uygulamaları MTZ’ye aktar", "Kurulu ikon paketinden al", "Seçili özel ikonları uygula",
-                "Özel ikonları MTZ’ye aktar", "Xiaomi Temalar’ı aç", "Ana ekranı yenile", "Özgün temayı geri yükle", "Cam duvar kâğıdını ayarla"};
-        new AlertDialog.Builder(this).setTitle("İkon ve tema işlemleri").setItems(choices, (dialog, index) -> {
+        String[] choices = {UiLanguage.pick("Export all apps to MTZ", "Tüm uygulamaları MTZ’ye aktar"), UiLanguage.pick("Import from installed icon pack", "Kurulu ikon paketinden al"), UiLanguage.pick("Apply selected custom icons", "Seçili özel ikonları uygula"),
+                UiLanguage.pick("Export custom icons to MTZ", "Özel ikonları MTZ’ye aktar"), UiLanguage.pick("Open Xiaomi Themes", "Xiaomi Temalar’ı aç"), UiLanguage.pick("Refresh home screen", "Ana ekranı yenile"), UiLanguage.pick("Restore original theme", "Özgün temayı geri yükle"), UiLanguage.pick("Set glass wallpaper", "Cam duvar kâğıdını ayarla"), UiLanguage.pick("Language", "Dil")};
+        new AlertDialog.Builder(this).setTitle(UiLanguage.pick("Icons and themes", "İkon ve tema işlemleri")).setItems(choices, (dialog, index) -> {
             switch (index) {
                 case 0: showPresets(true); break;
                 case 1: showPacks(); break;
-                case 2: runTask("Özel ikonlar uygulanıyor…", () -> {
+                case 2: runTask(UiLanguage.pick("Applying custom icons…", "Özel ikonlar uygulanıyor…"), () -> {
                     Map<String, File> selected = store.all();
                     return nativeTheme.apply(archiveIcons(selected), selected.size());
                 }); break;
                 case 3: pickExport(); break;
                 case 4: openThemes(); break;
                 case 5: restartLauncher(); break;
+                case 8: UiLanguage.choose(this); break;
                 case 7: startActivity(new Intent(this, GlassSetup.class)); break;
-                case 6: runTask("Özgün tema geri yükleniyor…", nativeTheme::restore); break;
+                case 6: runTask(UiLanguage.pick("Restoring original theme…", "Özgün tema geri yükleniyor…"), nativeTheme::restore); break;
                 default: break;
             }
         }).show();
@@ -238,23 +320,23 @@ public final class MainActivity extends Activity {
 
     private void restartLauncher() {
         if (pendingJobs != 0) return;
-        runTask("System Launcher yeniden başlatılıyor…", () -> {
+        runTask(UiLanguage.pick("Restarting System Launcher…", "System Launcher yeniden başlatılıyor…"), () -> {
             nativeTheme.restartLauncher();
-            return "System Launcher yeniden başlatıldı.";
+            return UiLanguage.pick("System Launcher restarted.", "System Launcher yeniden başlatıldı.");
         });
     }
 
     private void showPacks() {
         Map<String, String> packs = IconPack.available(getPackageManager());
         if (packs.isEmpty()) {
-            status.setText("appfilter.xml destekli kurulu ikon paketi bulunamadı.");
+            status.setText(UiLanguage.pick("No installed icon packs with appfilter.xml support found.", "appfilter.xml destekli kurulu ikon paketi bulunamadı."));
             return;
         }
         String[] packages = packs.keySet().toArray(new String[0]);
         String[] titles = Arrays.stream(packages).map(packs::get).toArray(String[]::new);
-        new AlertDialog.Builder(this).setTitle("İkon paketi seç").setItems(titles, (dialog, index) -> {
+        new AlertDialog.Builder(this).setTitle(UiLanguage.pick("Choose icon pack", "İkon paketi seç")).setItems(titles, (dialog, index) -> {
             List<App> targets = new ArrayList<>(apps);
-            runTask("İkon paketi hazırlanıyor…", () -> {
+            runTask(UiLanguage.pick("Preparing icon pack…", "İkon paketi hazırlanıyor…"), () -> {
                 IconPack pack = new IconPack(getPackageManager(), packages[index]);
                 int updated = 0;
                 for (App app : targets) {
@@ -264,30 +346,30 @@ public final class MainActivity extends Activity {
                     store.saveDrawable(app.pkg, icon, false);
                     updated++;
                 }
-                return updated + " yeni ikon alındı. Değişiklik için temayı uygula.";
+                return updated + UiLanguage.pick(" new icons imported. Apply the theme to see changes.", " yeni ikon alındı. Değişiklik için temayı uygula.");
             });
         }).show();
     }
 
     private void showPresets(boolean export) {
-        if (apps.isEmpty()) { status.setText("Başlatılabilir uygulama bulunamadı."); return; }
-        new AlertDialog.Builder(this).setTitle("Tüm uygulamalar için stil")
-                .setNeutralButton("Camı özelleştir", (dialog, which) -> new GlassControls(this).show(() -> showPresets(export)))
-                .setItems(new String[]{"Monet", "Flux esintili", "Liquid Glass"}, (dialog, index) -> {
+        if (apps.isEmpty()) { status.setText(UiLanguage.pick("No launchable apps found.", "Başlatılabilir uygulama bulunamadı.")); return; }
+        new AlertDialog.Builder(this).setTitle(UiLanguage.pick("Style for all apps", "Tüm uygulamalar için stil"))
+                .setNeutralButton(UiLanguage.pick("Customize glass", "Camı özelleştir"), (dialog, which) -> new GlassControls(this).show(() -> { renderSamples(previewRow); showPresets(export); }))
+                .setItems(new String[]{"Monet", UiLanguage.pick("Flux-inspired", "Flux esintili"), "Liquid Glass"}, (dialog, index) -> {
                     if (export) {
                         exportStyle = index;
                         pickDocument(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                                 .setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE,
                                         "LumiaUX-" + new String[]{"Monet", "Flux", "LiquidGlass"}[index] + ".mtz"), EXPORT_PRESET);
                     } else {
-                        runTask("Tüm uygulamaların ikonları hazırlanıyor…", () -> generatePreset(index, null));
+                        runTask(UiLanguage.pick("Preparing icons for all apps…", "Tüm uygulamaların ikonları hazırlanıyor…"), () -> generatePreset(index, null));
                     }
                 }).show();
     }
 
     private String generatePreset(int style, Uri destination) throws Exception {
         List<App> targets = installedApps();
-        if (targets.isEmpty()) throw new IOException("Başlatılabilir uygulama bulunamadı.");
+        if (targets.isEmpty()) throw new IOException(UiLanguage.pick("No launchable apps found.", "Başlatılabilir uygulama bulunamadı."));
         boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
         if (style == 2) {
@@ -302,13 +384,13 @@ public final class MainActivity extends Activity {
             File layers = new File(staging, "layers");
             boolean adaptive = getSharedPreferences("material", MODE_PRIVATE).getBoolean("adaptive", false);
             boolean solid = getSharedPreferences("material", MODE_PRIVATE).getBoolean("solid", true);
-            if (style == 2 && !layers.mkdir()) throw new IOException("Katman dizini oluşturulamadı.");
+            if (style == 2 && !layers.mkdir()) throw new IOException(UiLanguage.pick("Could not create layer folder.", "Katman dizini oluşturulamadı."));
             int fallbackCount = 0;
             for (App app : targets) {
                 Bitmap icon;
                 try {
                     Drawable original = app.info.loadIcon(pm);
-                    if (original == null) throw new IllegalArgumentException("Eksik ikon");
+                    if (original == null) throw new IllegalArgumentException(UiLanguage.pick("Missing icon", "Eksik ikon"));
                     icon = CherryRenderer.render(this, original, app.label, style, dark, app.pkg);
                 } catch (RuntimeException invalidDrawable) {
                     icon = CherryRenderer.initial(this, app.label, style, dark);
@@ -329,7 +411,7 @@ public final class MainActivity extends Activity {
             }
             String result = destination == null ? nativeTheme.apply(entries, images.size())
                     : export(destination, entries);
-            return fallbackCount == 0 ? result : result + " " + fallbackCount + " ikon için baş harf kullanıldı.";
+            return fallbackCount == 0 ? result : result + " " + fallbackCount + UiLanguage.pick(" icons use initials.", " ikon için baş harf kullanıldı.");
         } finally {
             File[] layerFiles = new File(staging, "layers").listFiles();
             if (layerFiles != null) for (File layer : layerFiles) layer.delete();
@@ -383,13 +465,13 @@ public final class MainActivity extends Activity {
 
     private static void writeBitmap(File file, Bitmap bitmap) throws IOException {
         try (FileOutputStream output = new FileOutputStream(file)) {
-            if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) throw new IOException("İkon yazılamadı.");
+            if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) throw new IOException(UiLanguage.pick("Could not write icon.", "İkon yazılamadı."));
         }
     }
 
     private void pickExport() {
         if (store.all().isEmpty()) {
-            status.setText("Dışa aktarmak için önce ikon seç veya üret.");
+            status.setText(UiLanguage.pick("Choose or generate icons before exporting.", "Dışa aktarmak için önce ikon seç veya üret."));
             return;
         }
         pickDocument(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
@@ -399,7 +481,7 @@ public final class MainActivity extends Activity {
     private void openThemes() {
         Intent theme = getPackageManager().getLaunchIntentForPackage("com.android.thememanager");
         if (theme == null) {
-            status.setText("Xiaomi Temalar uygulaması bulunamadı.");
+            status.setText(UiLanguage.pick("Xiaomi Themes was not found.", "Xiaomi Temalar uygulaması bulunamadı."));
             return;
         }
         startActivity(theme);
@@ -409,7 +491,7 @@ public final class MainActivity extends Activity {
         try {
             startActivityForResult(intent, requestCode);
         } catch (ActivityNotFoundException error) {
-            status.setText("Dosya seçici bulunamadı.");
+            status.setText(UiLanguage.pick("No file picker found.", "Dosya seçici bulunamadı."));
         }
     }
 
@@ -420,15 +502,15 @@ public final class MainActivity extends Activity {
         if (requestCode == PICK_IMAGE && IconStore.validPackage(imageTarget)) {
             String pkg = imageTarget;
             imageTarget = null;
-            runTask("Resim hazırlanıyor…", () -> {
+            runTask(UiLanguage.pick("Preparing image…", "Resim hazırlanıyor…"), () -> {
                 store.saveImage(getContentResolver(), uri, pkg);
-                return "İkon kaydedildi. Değişiklik için temayı uygula.";
+                return UiLanguage.pick("Icon saved. Apply the theme to see changes.", "İkon kaydedildi. Değişiklik için temayı uygula.");
             });
         }
-        if (requestCode == EXPORT_THEME) runTask("MTZ hazırlanıyor…", () -> export(uri, archiveIcons(store.all())));
+        if (requestCode == EXPORT_THEME) runTask(UiLanguage.pick("Preparing MTZ…", "MTZ hazırlanıyor…"), () -> export(uri, archiveIcons(store.all())));
         if (requestCode == EXPORT_PRESET) {
             int style = exportStyle;
-            runTask("Tüm uygulamaların ikonları hazırlanıyor…", () -> generatePreset(style, uri));
+            runTask(UiLanguage.pick("Preparing icons for all apps…", "Tüm uygulamaların ikonları hazırlanıyor…"), () -> generatePreset(style, uri));
         }
     }
 
@@ -438,11 +520,11 @@ public final class MainActivity extends Activity {
             ThemeArchive.exportMtz(temp, entries);
             try (OutputStream output = getContentResolver().openOutputStream(destination, "wt");
                     FileInputStream input = new FileInputStream(temp)) {
-                if (output == null) throw new IOException("Dışa aktarma dosyası açılamadı.");
+                if (output == null) throw new IOException(UiLanguage.pick("Could not open export file.", "Dışa aktarma dosyası açılamadı."));
                 byte[] data = new byte[16384];
                 for (int count; (count = input.read(data)) != -1;) output.write(data, 0, count);
             }
-            return "MTZ kaydedildi. Temalar’da içe aktarımı açabilirsin.";
+            return UiLanguage.pick("MTZ saved. You can import it in Themes.", "MTZ kaydedildi. Temalar’da içe aktarımı açabilirsin.");
         } finally {
             temp.delete();
         }
@@ -480,7 +562,7 @@ public final class MainActivity extends Activity {
                 result = job.run();
             } catch (Exception error) {
                 result = error.getMessage();
-                if (result == null || result.isEmpty()) result = "İşlem tamamlanamadı.";
+                if (result == null || result.isEmpty()) result = UiLanguage.pick("Could not complete the operation.", "İşlem tamamlanamadı.");
             }
             String outcome = result;
             runOnUiThread(() -> {
@@ -507,8 +589,10 @@ public final class MainActivity extends Activity {
         view.setAllCaps(false);
         view.setText(label);
         view.setTextColor(primary ? Color.rgb(19, 31, 58) : ACCENT);
-        view.setTextSize(15);
-        view.setBackground(round(primary ? ACCENT : SURFACE, 14));
+        view.setTextSize(14);
+        view.setPadding(dp(12),0,dp(12),0);
+        view.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x35ffffff),round(primary ? ACCENT : SURFACE,16),null));
         return view;
     }
 
@@ -547,7 +631,7 @@ public final class MainActivity extends Activity {
             if (store.has(app.pkg)) drawable = Drawable.createFromPath(store.icon(app.pkg).getBaseFile().getPath());
             row.icon.setImageDrawable(drawable != null ? drawable : app.info.loadIcon(getPackageManager()));
             row.title.setText(app.label);
-            row.detail.setText(drawable == null ? app.pkg : "Özel ikon · " + app.pkg);
+            row.detail.setText(drawable == null ? app.pkg : UiLanguage.pick("Custom icon · ", "Özel ikon · ") + app.pkg);
             return row;
         }
     }
@@ -572,8 +656,11 @@ public final class MainActivity extends Activity {
             title = text("", 16, TEXT);
             detail = text("", 12, SECONDARY);
             labels.addView(title);
+            detail.setSingleLine(true);
+            detail.setEllipsize(android.text.TextUtils.TruncateAt.END);
             labels.addView(detail);
             addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
+            addView(text("›",24,SECONDARY));
         }
     }
 }

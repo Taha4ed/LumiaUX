@@ -36,7 +36,7 @@ final class IconStore {
     }
 
     AtomicFile icon(String pkg) {
-        if (!validPackage(pkg)) throw new IllegalArgumentException("Geçersiz paket adı.");
+        if (!validPackage(pkg)) throw new IllegalArgumentException(UiLanguage.pick("Invalid package name.", "Geçersiz paket adı."));
         return new AtomicFile(new File(directory, pkg + ".png"));
     }
 
@@ -47,7 +47,7 @@ final class IconStore {
     void remove(String pkg) throws IOException {
         AtomicFile file = icon(pkg);
         file.delete();
-        if (file.getBaseFile().exists()) throw new IOException("İkon silinemedi.");
+        if (file.getBaseFile().exists()) throw new IOException(UiLanguage.pick("Could not delete icon.", "İkon silinemedi."));
     }
 
     Map<String, File> all() {
@@ -88,13 +88,13 @@ final class IconStore {
             android.graphics.BitmapFactory.decodeStream(input, null, options);
         }
         int longest = Math.max(options.outWidth, options.outHeight);
-        if (longest <= 0) throw new IOException("Resim okunamadı.");
+        if (longest <= 0) throw new IOException(UiLanguage.pick("Could not read image.", "Resim okunamadı."));
         options.inJustDecodeBounds = false;
         options.inSampleSize = 1;
         while (longest / options.inSampleSize > SIZE * 2) options.inSampleSize *= 2;
         try (java.io.InputStream input = resolver.openInputStream(uri)) {
             Bitmap bitmap = android.graphics.BitmapFactory.decodeStream(input, null, options);
-            if (bitmap == null) throw new IOException("Resim okunamadı.");
+            if (bitmap == null) throw new IOException(UiLanguage.pick("Could not read image.", "Resim okunamadı."));
             saveFit(pkg, bitmap);
         }
     }
@@ -146,12 +146,12 @@ final class IconStore {
 
     private void savePng(String pkg, Bitmap bitmap) throws IOException {
         if (!directory.isDirectory() && !directory.mkdir() && !directory.isDirectory()) {
-            throw new IOException("İkon klasörü oluşturulamadı.");
+            throw new IOException(UiLanguage.pick("Could not create icon folder.", "İkon klasörü oluşturulamadı."));
         }
         AtomicFile file = icon(pkg);
         FileOutputStream output = file.startWrite();
         try {
-            if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) throw new IOException("PNG yazılamadı.");
+            if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) throw new IOException(UiLanguage.pick("Could not write PNG.", "PNG yazılamadı."));
             file.finishWrite(output);
         } catch (IOException | RuntimeException error) {
             file.failWrite(output);

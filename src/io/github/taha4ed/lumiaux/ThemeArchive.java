@@ -53,7 +53,7 @@ final class ThemeArchive {
             + "  <author>LumiaUX (based on CherryPick Icons)</author>\n"
             + "  <version>1.0</version>\n"
             + "  <uiVersion>13</uiVersion>\n"
-            + "  <description>Özel uygulama simgeleri</description>\n"
+            + "  <description>Custom app icons</description>\n"
             + "</MIUI-Theme>\n";
 
     private ThemeArchive() {}
@@ -70,7 +70,7 @@ final class ThemeArchive {
     static void rewrite(File baseZip, File resultZip, Map<String, File> day, Map<String, File> night)
             throws IOException {
         if (baseZip != null && baseZip.getCanonicalFile().equals(resultZip.getCanonicalFile())) {
-            throw new IOException("Kaynak ve çıktı arşivleri ayrı dosyalar olmalı.");
+            throw new IOException(UiLanguage.pick("Source and output archives must be separate files.", "Kaynak ve çıktı arşivleri ayrı dosyalar olmalı."));
         }
         Map<String, File> dayIcons = validateOverrides(day);
         Map<String, File> nightIcons = validateOverrides(night);
@@ -85,7 +85,7 @@ final class ThemeArchive {
         Map<String, File> dayIcons = validateOverrides(day);
         Map<String, File> nightIcons = validateOverrides(night);
         if (dayIcons.isEmpty() && nightIcons.isEmpty()) {
-            throw new IOException("Dışa aktarılacak simge yok.");
+            throw new IOException(UiLanguage.pick("No icons to export.", "Dışa aktarılacak simge yok."));
         }
         File inner = File.createTempFile("icon-theme-", ".zip", destination.getAbsoluteFile().getParentFile());
         try {
@@ -112,13 +112,13 @@ final class ThemeArchive {
 
     private static Map<String, File> validateOverrides(Map<String, File> overrides) throws IOException {
         if (overrides.size() > MAX_ENTRIES) {
-            throw new IOException("Arşivde çok fazla simge var.");
+            throw new IOException(UiLanguage.pick("Too many icons in archive.", "Arşivde çok fazla simge var."));
         }
         Map<String, File> icons = new TreeMap<>();
         for (Map.Entry<String, File> override : overrides.entrySet()) {
             String packageName = override.getKey();
             if (!validIconName(packageName) || override.getValue() == null) {
-                throw new IOException("Geçersiz simge kaydı.");
+                throw new IOException(UiLanguage.pick("Invalid icon entry.", "Geçersiz simge kaydı."));
             }
             icons.put(packageName, override.getValue());
         }
@@ -132,12 +132,12 @@ final class ThemeArchive {
         int count = dayIcons.size() + nightReplacements.size();
         if (base != null) {
             if (!base.isFile() || base.length() > MAX_ARCHIVE_BYTES) {
-                throw new IOException("Temel simge arşivi okunamıyor veya çok büyük.");
+                throw new IOException(UiLanguage.pick("Base icon archive is unreadable or too large.", "Temel simge arşivi okunamıyor veya çok büyük."));
             }
             byte[] buffer = new byte[32 * 1024];
             try (ZipFile zip = new ZipFile(base)) {
                 if (zip.size() > MAX_ENTRIES) {
-                    throw new IOException("Temel simge arşivinde çok fazla dosya var.");
+                    throw new IOException(UiLanguage.pick("Too many files in base icon archive.", "Temel simge arşivinde çok fazla dosya var."));
                 }
                 Enumeration<? extends ZipEntry> entries = zip.entries();
                 while (entries.hasMoreElements()) {
@@ -156,14 +156,14 @@ final class ThemeArchive {
                     }
                     long limit = Math.min(remaining, MAX_ENTRY_BYTES);
                     if (++count > MAX_ENTRIES || entry.getSize() < 0 || entry.getSize() > limit) {
-                        throw new IOException("Temel simge arşivi sınırları aşıyor.");
+                        throw new IOException(UiLanguage.pick("Base icon archive exceeds limits.", "Temel simge arşivi sınırları aşıyor."));
                     }
                     remaining -= copyEntry(zip, entry, output, buffer, limit);
                 }
             }
         }
         if (count > MAX_ENTRIES) {
-            throw new IOException("Arşivde çok fazla simge var.");
+            throw new IOException(UiLanguage.pick("Too many icons in archive.", "Arşivde çok fazla simge var."));
         }
         // Only generated glass presets have paired layers next to their flat fallback.
         for (Map.Entry<String, File> entry : dayIcons.entrySet()) {
@@ -175,7 +175,7 @@ final class ThemeArchive {
             byte[] logo = readIcon(foreground);
             remaining -= plate.length + logo.length;
             count += 2;
-            if (count > MAX_ENTRIES || remaining < 0) throw new IOException("Katman sınırı aşıldı.");
+            if (count > MAX_ENTRIES || remaining < 0) throw new IOException(UiLanguage.pick("Layer limit exceeded.", "Katman sınırı aşıldı."));
             String stem = DRAWABLE_DIRECTORY + entry.getKey() + "/";
             writeStored(output, stem + "0.png", plate);
             writeStored(output, stem + "1.png", logo);
@@ -190,7 +190,7 @@ final class ThemeArchive {
             byte[] png = readIcon(icon.getValue());
             remaining -= png.length;
             if (remaining < 0) {
-                throw new IOException("Simge arşivi çok büyük.");
+                throw new IOException(UiLanguage.pick("Icon archive is too large.", "Simge arşivi çok büyük."));
             }
             writeStored(output, directory + icon.getKey() + ".png", png);
         }
@@ -230,11 +230,11 @@ final class ThemeArchive {
     private static void validateEntryName(String name) throws IOException {
         if (name.isEmpty() || name.startsWith("/") || name.indexOf('\\') >= 0
                 || name.indexOf(':') >= 0 || name.indexOf('\0') >= 0) {
-            throw new IOException("Geçersiz tema arşivi yolu.");
+            throw new IOException(UiLanguage.pick("Invalid theme archive path.", "Geçersiz tema arşivi yolu."));
         }
         for (String segment : name.split("/")) {
             if (segment.equals("..") || segment.equals(".")) {
-                throw new IOException("Geçersiz tema arşivi yolu.");
+                throw new IOException(UiLanguage.pick("Invalid theme archive path.", "Geçersiz tema arşivi yolu."));
             }
         }
     }
@@ -260,7 +260,7 @@ final class ThemeArchive {
             size = transfer(input, output, buffer, limit, crc);
         }
         if (size != source.getSize() || crc.getValue() != source.getCrc()) {
-            throw new IOException("Temel simge arşivi bozuk.");
+            throw new IOException(UiLanguage.pick("Base icon archive is corrupt.", "Temel simge arşivi bozuk."));
         }
         output.closeEntry();
         return size;
@@ -273,7 +273,7 @@ final class ThemeArchive {
         while ((read = input.read(buffer)) != -1) {
             size += read;
             if (size > limit) {
-                throw new IOException("Tema arşivi boyut sınırını aşıyor.");
+                throw new IOException(UiLanguage.pick("Theme archive exceeds size limit.", "Tema arşivi boyut sınırını aşıyor."));
             }
             if (crc != null) {
                 crc.update(buffer, 0, read);
@@ -286,19 +286,19 @@ final class ThemeArchive {
     private static byte[] readIcon(File file) throws IOException {
         long size = file.length();
         if (!file.isFile() || size < 45 || size > MAX_PNG_BYTES) {
-            throw new IOException("Simge dosyası okunamıyor veya çok büyük.");
+            throw new IOException(UiLanguage.pick("Icon file is unreadable or too large.", "Simge dosyası okunamıyor veya çok büyük."));
         }
         byte[] png = new byte[(int) size];
         try (DataInputStream input = new DataInputStream(new FileInputStream(file))) {
             input.readFully(png);
             if (input.read() != -1) {
-                throw new IOException("Arşiv yazılırken simge dosyası değişti.");
+                throw new IOException(UiLanguage.pick("Icon file changed while writing archive.", "Arşiv yazılırken simge dosyası değişti."));
             }
         }
         ByteBuffer header = ByteBuffer.wrap(png);
         if (!Arrays.equals(PNG_HEADER, Arrays.copyOf(png, PNG_HEADER.length))
                 || header.getInt(16) != ICON_SIZE || header.getInt(20) != ICON_SIZE) {
-            throw new IOException("Simge 256 × 256 PNG olmalı.");
+            throw new IOException(UiLanguage.pick("Icon must be a 256 × 256 PNG.", "Simge 256 × 256 PNG olmalı."));
         }
         return png;
     }
@@ -329,7 +329,7 @@ final class ThemeArchive {
             for (File icon : icons.values()) {
                 Bitmap bitmap = BitmapFactory.decodeFile(icon.getPath());
                 if (bitmap == null) {
-                    throw new IOException("Simge önizlemesi okunamıyor.");
+                    throw new IOException(UiLanguage.pick("Could not read icon preview.", "Simge önizlemesi okunamıyor."));
                 }
                 try {
                     int x = 64 + 180 * (index % 2);
@@ -344,7 +344,7 @@ final class ThemeArchive {
             }
             ByteArrayOutputStream png = new ByteArrayOutputStream();
             if (!preview.compress(Bitmap.CompressFormat.PNG, 100, png)) {
-                throw new IOException("Simge önizlemesi yazılamadı.");
+                throw new IOException(UiLanguage.pick("Could not write icon preview.", "Simge önizlemesi yazılamadı."));
             }
             writeStored(output, "preview/preview_icons_0.png", png.toByteArray());
         } finally {

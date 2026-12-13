@@ -51,7 +51,7 @@ final class IconPack {
                 }
             }
         } catch (XmlPullParserException error) {
-            throw new IOException("İkon paketinin appfilter.xml dosyası okunamadı.", error);
+            throw new IOException(UiLanguage.pick("Could not read appfilter.xml from the icon pack.", "İkon paketinin appfilter.xml dosyası okunamadı."), error);
         }
     }
 

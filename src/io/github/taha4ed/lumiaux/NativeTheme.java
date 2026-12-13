@@ -47,10 +47,10 @@ final class NativeTheme {
     String launcherVersion() {
         try {
             PackageInfo info = context.getPackageManager().getPackageInfo(LAUNCHER, 0);
-            String version = info.versionName == null ? "Sürüm bilinmiyor" : info.versionName;
-            return version + (hasNativeLauncher(info) ? " · Rust/Flutter" : " · Yapı doğrulanamadı");
+            String version = info.versionName == null ? UiLanguage.pick("Unknown version", "Sürüm bilinmiyor") : info.versionName;
+            return version + (hasNativeLauncher(info) ? " · Rust/Flutter" : UiLanguage.pick(" · Unverified build", " · Yapı doğrulanamadı"));
         } catch (PackageManager.NameNotFoundException missing) {
-            return "Xiaomi Sistem Başlatıcısı bulunamadı";
+            return UiLanguage.pick("Xiaomi System Launcher not found", "Xiaomi Sistem Başlatıcısı bulunamadı");
         }
     }
 
@@ -90,12 +90,12 @@ final class NativeTheme {
                     if (MISSING.equals(seed)) seed = readArchive("/system/media/theme/default/icons", current);
                 }
                 if (!MISSING.equals(seed) && !base(seed).exists() && !current.renameTo(base(seed))) {
-                    throw new IOException("Tema yedeği saklanamadı.");
+                    throw new IOException(UiLanguage.pick("Could not save theme backup.", "Tema yedeği saklanamadı."));
                 }
                 state = new State(active, seed, active, active);
             }
             ThemeArchive.rewrite(MISSING.equals(state.seed) ? null : base(state.seed), candidate, icons);
-            if (candidate.length() > MAX_ARCHIVE_BYTES) throw new IOException("Yeni ikon arşivi 96 MiB sınırını aşıyor.");
+            if (candidate.length() > MAX_ARCHIVE_BYTES) throw new IOException(UiLanguage.pick("New icon archive exceeds 96 MiB.", "Yeni ikon arşivi 96 MiB sınırını aşıyor."));
             String next = digest(candidate);
             // Record both valid outcomes before the privileged rename so an interrupted write is recoverable.
             writeState(new State(state.original, state.seed, active, next));
@@ -103,7 +103,7 @@ final class NativeTheme {
             if (previous != null && !state.seed.equals(previous.seed) && !MISSING.equals(previous.seed)) {
                 base(previous.seed).delete();
             }
-            return applicationCount + " uygulama için ikon yazıldı. Ana ekranı yenileyebilirsin.";
+            return applicationCount + UiLanguage.pick(" apps updated. You can refresh the home screen.", " uygulama için ikon yazıldı. Ana ekranı yenileyebilirsin.");
         } finally {
             current.delete();
             candidate.delete();
@@ -113,11 +113,11 @@ final class NativeTheme {
     String restore() throws IOException, InterruptedException {
         ensureTarget();
         State state = readState();
-        if (state == null) return "Geri yüklenecek bir tema yedeği yok.";
+        if (state == null) return UiLanguage.pick("No theme backup to restore.", "Geri yüklenecek bir tema yedeği yok.");
         File snapshot = File.createTempFile("restore-", ".zip", directory);
         try {
             String active = readArchive("/data/system/theme/icons", snapshot);
-            if (!state.matches(active)) throw new IOException("Etkin tema değişmiş. Şu anki tema olduğu gibi bırakıldı.");
+            if (!state.matches(active)) throw new IOException(UiLanguage.pick("Active theme has changed. Your current theme was left untouched.", "Etkin tema değişmiş. Şu anki tema olduğu gibi bırakıldı."));
             if (!state.original.equals(active)) {
                 File backup = MISSING.equals(state.original) ? null : base(state.seed);
                 writeState(new State(state.original, state.seed, active, state.original));
@@ -125,7 +125,7 @@ final class NativeTheme {
             }
             journal.delete();
             if (!MISSING.equals(state.seed)) base(state.seed).delete();
-            return "Özgün ikon teması geri yüklendi. Ana ekranı yenileyebilirsin.";
+            return UiLanguage.pick("Original icon theme restored. You can refresh the home screen.", "Özgün ikon teması geri yüklendi. Ana ekranı yenileyebilirsin.");
         } finally {
             snapshot.delete();
         }
@@ -136,7 +136,7 @@ final class NativeTheme {
         Intent intent = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
         ResolveInfo home = context.getPackageManager().resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY);
         if (home == null || home.activityInfo == null || !LAUNCHER.equals(home.activityInfo.packageName)) {
-            throw new IOException("Varsayılan ana ekran Xiaomi Sistem Başlatıcısı değil.");
+            throw new IOException(UiLanguage.pick("Xiaomi System Launcher is not the default launcher.", "Varsayılan ana ekran Xiaomi Sistem Başlatıcısı değil."));
         }
         root("am force-stop --user 0 com.miui.home && am start --user 0 -a android.intent.action.MAIN "
                 + "-c android.intent.category.HOME -p com.miui.home", null, false);
@@ -144,16 +144,16 @@ final class NativeTheme {
 
     private void ensureTarget() throws IOException {
         UserManager users = context.getSystemService(UserManager.class);
-        if (users == null || !users.isSystemUser()) throw new IOException("Tema yazma yalnızca ana kullanıcıda kullanılabilir.");
+        if (users == null || !users.isSystemUser()) throw new IOException(UiLanguage.pick("Only the primary user can write themes.", "Tema yazma yalnızca ana kullanıcıda kullanılabilir."));
         try {
             if (!hasNativeLauncher(context.getPackageManager().getPackageInfo(LAUNCHER, 0))) {
-                throw new IOException("Rust/Flutter Xiaomi Sistem Başlatıcısı doğrulanamadı.");
+                throw new IOException(UiLanguage.pick("Could not verify the Rust/Flutter Xiaomi System Launcher.", "Rust/Flutter Xiaomi Sistem Başlatıcısı doğrulanamadı."));
             }
         } catch (PackageManager.NameNotFoundException error) {
-            throw new IOException("Xiaomi Sistem Başlatıcısı bulunamadı.");
+            throw new IOException(UiLanguage.pick("Xiaomi System Launcher not found.", "Xiaomi Sistem Başlatıcısı bulunamadı."));
         }
         if (!directory.isDirectory() && !directory.mkdir() && !directory.isDirectory()) {
-            throw new IOException("Tema yedeği için klasör açılamadı.");
+            throw new IOException(UiLanguage.pick("Could not open theme backup folder.", "Tema yedeği için klasör açılamadı."));
         }
     }
 
@@ -197,21 +197,21 @@ final class NativeTheme {
             builder.redirectError(new File("/dev/null"));
             process = builder.start();
         } catch (IOException error) {
-            throw new IOException("Root yöneticisi bulunamadı.", error);
+            throw new IOException(UiLanguage.pick("Root manager not found.", "Root yöneticisi bulunamadı."), error);
         }
         if (!process.waitFor(75, TimeUnit.SECONDS)) {
             process.destroyForcibly();
-            throw new IOException("Root işlemi zaman aşımına uğradı.");
+            throw new IOException(UiLanguage.pick("Root operation timed out.", "Root işlemi zaman aşımına uğradı."));
         }
         int result = process.exitValue();
         if (result == 0) return true;
         if (result == 44 && allowMissing) return false;
-        if (result == 45) throw new IOException("Xiaomi tema arşivinin konumu bu ROM’da kullanılamıyor.");
-        if (result == 46) throw new IOException("Etkin ikon arşivi 96 MiB sınırını aşıyor.");
-        if (result == 47) throw new IOException("Tema işlem sırasında değişti. Tekrar deneyebilirsin.");
-        if (result == 48) throw new IOException("Arşivin SELinux etiketi bu ROM’da farklı.");
-        if (result == 49) throw new IOException("Tema arşivi ayrı bir bağlama noktasında. MTZ dışa aktarımını kullanabilirsin.");
-        throw new IOException("Root işlemi tamamlanamadı (" + result + "). Root yöneticisindeki erişimi kontrol et.");
+        if (result == 45) throw new IOException(UiLanguage.pick("The Xiaomi theme archive location is unavailable on this ROM.", "Xiaomi tema arşivinin konumu bu ROM’da kullanılamıyor."));
+        if (result == 46) throw new IOException(UiLanguage.pick("Active icon archive exceeds 96 MiB.", "Etkin ikon arşivi 96 MiB sınırını aşıyor."));
+        if (result == 47) throw new IOException(UiLanguage.pick("Theme changed during the operation. Try again.", "Tema işlem sırasında değişti. Tekrar deneyebilirsin."));
+        if (result == 48) throw new IOException(UiLanguage.pick("The archive has a different SELinux label on this ROM.", "Arşivin SELinux etiketi bu ROM’da farklı."));
+        if (result == 49) throw new IOException(UiLanguage.pick("The theme archive is on a separate mount. Use MTZ export instead.", "Tema arşivi ayrı bir bağlama noktasında. MTZ dışa aktarımını kullanabilirsin."));
+        throw new IOException(UiLanguage.pick("Root operation failed (", "Root işlemi tamamlanamadı (") + result + UiLanguage.pick("). Check permissions in your root manager.", "). Root yöneticisindeki erişimi kontrol et."));
     }
 
     private static String digest(File file) throws IOException {
@@ -241,7 +241,7 @@ final class NativeTheme {
             return new State(hash(json.getString("original")), hash(json.getString("seed")),
                     hash(json.getString("before")), hash(json.getString("after")));
         } catch (JSONException error) {
-            throw new IOException("Tema yedeği bilgisi okunamadı.", error);
+            throw new IOException(UiLanguage.pick("Could not read theme backup details.", "Tema yedeği bilgisi okunamadı."), error);
         }
     }
 
@@ -257,13 +257,13 @@ final class NativeTheme {
             journal.finishWrite(output);
         } catch (IOException | JSONException error) {
             journal.failWrite(output);
-            throw new IOException("Tema işlemi kaydedilemedi.", error);
+            throw new IOException(UiLanguage.pick("Could not save theme operation.", "Tema işlemi kaydedilemedi."), error);
         }
     }
 
     private static String hash(String value) throws IOException {
         if (MISSING.equals(value) || value.matches("[0-9a-f]{64}")) return value;
-        throw new IOException("Tema yedeği bilgisi geçersiz.");
+        throw new IOException(UiLanguage.pick("Invalid theme backup details.", "Tema yedeği bilgisi geçersiz."));
     }
 
     private static final class State {

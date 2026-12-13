@@ -16,6 +16,10 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
 
 public final class GlassSetup extends Activity {
+    @Override protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(UiLanguage.localized(base));
+    }
+
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private GlassScene scene;
     private View preview;
@@ -32,7 +36,7 @@ public final class GlassSetup extends Activity {
         root.setGravity(Gravity.CENTER_HORIZONTAL);
         hint = new TextView(this);
         hint.setPadding(26, 24, 26, 24);
-        hint.setText("Duvar kâğıdının orijinal görselini seç. Cam alan eklemek veya kaldırmak için önizlemeye dokun.");
+        hint.setText(UiLanguage.pick("Choose your original wallpaper image. Tap the preview to add or remove a lens.", "Duvar kâğıdının orijinal görselini seç. Cam alan eklemek veya kaldırmak için önizlemeye dokun."));
         root.addView(hint);
         Rect screen = getWindowManager().getCurrentWindowMetrics().getBounds();
         preview = new View(this) {
@@ -65,7 +69,7 @@ public final class GlassSetup extends Activity {
         size.setMin(60);
         size.setMax(240);
         size.setProgress(Math.round(scene.diameter * 1000));
-        size.setContentDescription("Cam alanların boyutu");
+        size.setContentDescription(UiLanguage.pick("Lens size", "Cam alanların boyutu"));
         size.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onProgressChanged(SeekBar bar, int progress, boolean user) {
                 scene.diameter = progress / 1000f;
@@ -77,11 +81,11 @@ public final class GlassSetup extends Activity {
         root.addView(size, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout controls = new LinearLayout(this);
         pick = new Button(this);
-        pick.setText("Görsel seç");
+        pick.setText(UiLanguage.pick("Choose image", "Görsel seç"));
         pick.setOnClickListener(v -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), 8));
         apply = new Button(this);
-        apply.setText("Önizle");
+        apply.setText(UiLanguage.pick("Preview", "Önizle"));
         apply.setEnabled(scene.photo != null);
         apply.setOnClickListener(v -> save());
         controls.addView(pick);
@@ -115,7 +119,7 @@ public final class GlassSetup extends Activity {
                     preview.invalidate();
                     busy(false);
                 });
-            } catch (Exception error) { fail("Görsel okunamadı."); }
+            } catch (Exception error) { fail(UiLanguage.pick("Could not read the image.", "Görsel okunamadı.")); }
         });
     }
 
@@ -148,10 +152,10 @@ public final class GlassSetup extends Activity {
                                     new ComponentName(this, GlassWallpaper.class));
                     try { startActivity(intent); }
                     catch (android.content.ActivityNotFoundException error) {
-                        hint.setText("Duvar kâğıdı ayarlarından LumiaUX Glass’ı seç.");
+                        hint.setText(UiLanguage.pick("Select LumiaUX Glass in wallpaper settings.", "Duvar kâğıdı ayarlarından LumiaUX Glass’ı seç."));
                     }
                 });
-            } catch (Exception error) { fail("Duvar kâğıdı kaydedilemedi."); }
+            } catch (Exception error) { fail(UiLanguage.pick("Could not save wallpaper.", "Duvar kâğıdı kaydedilemedi.")); }
         });
     }
 }
