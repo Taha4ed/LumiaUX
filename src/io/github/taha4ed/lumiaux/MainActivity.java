@@ -88,6 +88,7 @@ public final class MainActivity extends Activity {
                 if (isDestroyed()) return;
                 apps.clear();
                 apps.addAll(loaded);
+                refreshPreview();
                 java.util.regex.Matcher number = java.util.regex.Pattern.compile("[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+").matcher(version);
                 launcher.setText(number.find() ? "Launcher " + number.group() : version);
                 launcher.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("System Launcher")
@@ -138,21 +139,20 @@ public final class MainActivity extends Activity {
         sky.setCornerRadius(dp(24));
         card.setBackground(sky);
         card.setPadding(dp(16),dp(12),dp(16),dp(14));
-        TextView label = text(UiLanguage.pick("Glass preview", "Cam önizlemesi"),16,Color.WHITE);
+        TextView label = previewTitle = text(UiLanguage.pick("Icon preview", "İkon önizlemesi"),16,Color.WHITE);
         label.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
         card.addView(label);
         LinearLayout samples = new LinearLayout(this);
         card.addView(samples,new LinearLayout.LayoutParams(-1,dp(84)));
-        Runnable preview = () -> renderSamples(samples);
-        preview.run();
+        previewRow = samples;
         Button customize = button(UiLanguage.pick("Edit glass", "Camı düzenle"),false);
         customize.setOnClickListener(v -> {
             if (pendingJobs==0) new GlassControls(this).show(() -> {
-                preview.run();
+                selectPreview(2);
                 showPresets(false);
             });
         });
-        card.setOnClickListener(v -> customize.performClick());
+        card.setOnClickListener(v -> { if (pendingJobs == 0) showPresets(false); });
         LinearLayout actions = new LinearLayout(this);
         LinearLayout.LayoutParams first = new LinearLayout.LayoutParams(0,dp(48),1);
         first.rightMargin=dp(8);
@@ -221,28 +221,95 @@ public final class MainActivity extends Activity {
 
     private LinearLayout previewRow;
 
-    private void renderSamples(LinearLayout row) {
-        previewRow=row;
-        Bundle draft=new Bundle();
-        getSharedPreferences("material",MODE_PRIVATE).getAll().forEach((key,value) -> {
+    private TextView previewTitle;
+    private static final int CUSTOM = 3;
+
+    private int selectedStyle() {
+        return getSharedPreferences("preview", MODE_PRIVATE).getInt("style", 2);
+    }
+
+    private void selectPreview(int style) {
+        android.content.SharedPreferences.Editor editor = getSharedPreferences("preview", MODE_PRIVATE).edit();
+        if (style != CUSTOM) editor.putInt("lastTheme", style);
+        editor.putInt("style", style).apply();
+        refreshPreview();
+    }
+
+    private String styleName(int style) {
+        if (style == CUSTOM) return UiLanguage.pick("Custom icons", "Özel ikonlar");
+        if (style == 2 && getSharedPreferences("material", MODE_PRIVATE).getBoolean("satin", false))
+            return UiLanguage.pick("Satin glass", "Saten cam");
+        return style == 2 ? "Liquid Glass" : style == 1 ? "Flux" : "Monet";
+    }
+
+    private void refreshPreview() {
+        int style = selectedStyle();
+        previewTitle.setText(styleName(style) + UiLanguage.pick(" · Preview", " · Önizleme"));
+        renderSamples(previewRow, style);
+    }
+
+    private void renderSamples(LinearLayout row, int style) {
+        Object request = new Object();
+        row.setTag(request);
+        row.removeAllViews();
+        List<App> targets = new ArrayList<>(apps);
+        Bundle draft = new Bundle();
+        getSharedPreferences("material", MODE_PRIVATE).getAll().forEach((key,value) -> {
             if (value instanceof Integer) draft.putInt(key,(Integer)value);
             if (value instanceof Boolean) draft.putBoolean(key,(Boolean)value);
         });
-        int mode=draft.getInt("mode",0);
-        boolean dark=mode==2 || (mode==0 && (getResources().getConfiguration().uiMode & 48)==32);
+        int mode = style == 2 ? draft.getInt("mode",0) : 0;
+        boolean dark = mode == 2 || (mode == 0 && (getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES);
         IO.execute(() -> {
-            String[] ids={"com.android.contacts.activities.TwelveKeyDialer","com.android.settings",
-                    "com.miui.securitymanager","com.android.camera"};
-            Bitmap[] icons=new Bitmap[ids.length];
-            for(int i=0;i<ids.length;i++)
-                icons[i]=CherryRenderer.preview(getApplicationContext(),draft,dark,ids[i]);
+            List<Bitmap> icons = new ArrayList<>();
+            List<String> labels = new ArrayList<>();
+            if (style == CUSTOM) {
+                List<Map.Entry<String,File>> saved = new ArrayList<>(store.all().entrySet());
+                saved.sort((a,b) -> Long.compare(b.getValue().lastModified(), a.getValue().lastModified()));
+                for (Map.Entry<String,File> item : saved) {
+                    Bitmap bitmap = android.graphics.BitmapFactory.decodeFile(item.getValue().getPath());
+                    if (bitmap == null) continue;
+                    icons.add(bitmap);
+                    labels.add(item.getKey());
+                    if (icons.size() == 4) break;
+                }
+            } else {
+                List<String> preferred = Arrays.asList("com.android.contacts","com.android.settings",
+                        "com.miui.securitycenter","com.android.camera");
+                targets.sort(java.util.Comparator.comparingInt((App app) -> {
+                    int index = preferred.indexOf(app.pkg);
+                    return index < 0 ? preferred.size() : index;
+                }));
+                CherryRenderer.resetPalette();
+                for (App app : targets) {
+                    try {
+                        Drawable original = app.info.loadIcon(getPackageManager());
+                        icons.add(CherryRenderer.previewApp(getApplicationContext(), draft, dark,
+                                style, original, app.label, app.pkg));
+                    } catch (RuntimeException invalid) {
+                        icons.add(CherryRenderer.previewApp(getApplicationContext(), draft, dark,
+                                style, null, app.label, ""));
+                    }
+                    labels.add(app.label);
+                    if (icons.size() == 4) break;
+                }
+            }
             runOnUiThread(() -> {
-                if(isDestroyed()) return;
-                row.removeAllViews();
-                for(Bitmap bitmap:icons){
-                    ImageView icon=new ImageView(this);
+                if (isDestroyed() || row.getTag() != request) {
+                    for (Bitmap bitmap : icons) bitmap.recycle();
+                    return;
+                }
+                if (icons.isEmpty() && style == CUSTOM) {
+                    selectPreview(getSharedPreferences("preview", MODE_PRIVATE).getInt("lastTheme",2));
+                    return;
+                }
+                row.setGravity(Gravity.CENTER);
+                for (int i=0; i<icons.size(); i++) {
+                    ImageView icon = new ImageView(this);
                     icon.setPadding(dp(4),dp(6),dp(4),dp(6));
-                    icon.setImageBitmap(bitmap);
+                    icon.setImageBitmap(icons.get(i));
+                    icon.setContentDescription(labels.get(i));
                     row.addView(icon,new LinearLayout.LayoutParams(0,-1,1));
                 }
             });
@@ -289,6 +356,7 @@ public final class MainActivity extends Activity {
             } else {
                 runTask(UiLanguage.pick("Removing icon…", "İkon kaldırılıyor…"), () -> {
                     store.remove(app.pkg);
+                    runOnUiThread(this::refreshPreview);
                     return app.label + UiLanguage.pick(" selection cleared. Apply the theme to see changes.", " seçimi kaldırıldı. Değişiklik için temayı uygula.");
                 });
             }
@@ -305,6 +373,7 @@ public final class MainActivity extends Activity {
                 case 1: showPacks(); break;
                 case 2: runTask(UiLanguage.pick("Applying custom icons…", "Özel ikonlar uygulanıyor…"), () -> {
                     Map<String, File> selected = store.all();
+                    if (!selected.isEmpty()) runOnUiThread(() -> selectPreview(CUSTOM));
                     return nativeTheme.apply(archiveIcons(selected), selected.size());
                 }); break;
                 case 3: pickExport(); break;
@@ -346,6 +415,7 @@ public final class MainActivity extends Activity {
                     store.saveDrawable(app.pkg, icon, false);
                     updated++;
                 }
+                if (updated > 0) runOnUiThread(() -> selectPreview(CUSTOM));
                 return updated + UiLanguage.pick(" new icons imported. Apply the theme to see changes.", " yeni ikon alındı. Değişiklik için temayı uygula.");
             });
         }).show();
@@ -353,9 +423,37 @@ public final class MainActivity extends Activity {
 
     private void showPresets(boolean export) {
         if (apps.isEmpty()) { status.setText(UiLanguage.pick("No launchable apps found.", "Başlatılabilir uygulama bulunamadı.")); return; }
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(18),dp(8),dp(18),0);
+        LinearLayout examples = new LinearLayout(this);
+        examples.setBackground(round(0xff56557d,18));
+        content.addView(examples,new LinearLayout.LayoutParams(-1,dp(84)));
+        android.widget.RadioGroup choices = new android.widget.RadioGroup(this);
+        content.addView(choices);
+        int initial = getSharedPreferences("preview", MODE_PRIVATE).getInt("lastTheme",2);
+        for (int i=0; i<3; i++) {
+            android.widget.RadioButton option = new android.widget.RadioButton(this);
+            option.setId(View.generateViewId());
+            option.setText(i == 2 ? "Liquid Glass" : styleName(i));
+            option.setTextColor(Color.WHITE);
+            choices.addView(option,new android.widget.RadioGroup.LayoutParams(-1,dp(48)));
+            if (i == initial) choices.check(option.getId());
+        }
+        renderSamples(examples,initial);
+        choices.setOnCheckedChangeListener((group,id) -> {
+            int index = group.indexOfChild(group.findViewById(id));
+            if (index >= 0) renderSamples(examples,index);
+        });
         new AlertDialog.Builder(this).setTitle(UiLanguage.pick("Style for all apps", "Tüm uygulamalar için stil"))
-                .setNeutralButton(UiLanguage.pick("Customize glass", "Camı özelleştir"), (dialog, which) -> new GlassControls(this).show(() -> { renderSamples(previewRow); showPresets(export); }))
-                .setItems(new String[]{"Monet", UiLanguage.pick("Flux-inspired", "Flux esintili"), "Liquid Glass"}, (dialog, index) -> {
+                .setView(content)
+                .setNeutralButton(UiLanguage.pick("Edit glass", "Camı düzenle"), (dialog, which) ->
+                        new GlassControls(this).show(() -> { selectPreview(2); showPresets(export); }))
+                .setNegativeButton(UiLanguage.pick("Cancel","Vazgeç"),null)
+                .setPositiveButton(export ? UiLanguage.pick("Export","Aktar") : UiLanguage.pick("Apply","Uygula"), (dialog, which) -> {
+                    int index = choices.indexOfChild(choices.findViewById(choices.getCheckedRadioButtonId()));
+                    if (index < 0) return;
+                    selectPreview(index);
                     if (export) {
                         exportStyle = index;
                         pickDocument(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
@@ -477,6 +575,7 @@ public final class MainActivity extends Activity {
             status.setText(UiLanguage.pick("Choose or generate icons before exporting.", "Dışa aktarmak için önce ikon seç veya üret."));
             return;
         }
+        selectPreview(CUSTOM);
         pickDocument(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                 .setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, "Ikon-Laboratuvari.mtz"), EXPORT_THEME);
     }
@@ -507,6 +606,7 @@ public final class MainActivity extends Activity {
             imageTarget = null;
             runTask(UiLanguage.pick("Preparing image…", "Resim hazırlanıyor…"), () -> {
                 store.saveImage(getContentResolver(), uri, pkg);
+                runOnUiThread(() -> selectPreview(CUSTOM));
                 return UiLanguage.pick("Icon saved. Apply the theme to see changes.", "İkon kaydedildi. Değişiklik için temayı uygula.");
             });
         }

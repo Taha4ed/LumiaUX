@@ -19,6 +19,7 @@ final class GlassControls {
     private final String[] packages = {"com.android.contacts.activities.TwelveKeyDialer", "com.android.settings", "com.miui.securitymanager"};
     private Spinner mode;
     private CheckBox tint;
+    private boolean satin;
     private CheckBox solid, adaptive, frost, cherry;
     private SeekBar bend, spread, relief;
     private LinearLayout strip;
@@ -96,7 +97,8 @@ final class GlassControls {
         panel.addView(note);
         int gap=Math.round(activity.getResources().getDisplayMetrics().density*4);
         String[] names={UiLanguage.pick("Ice", "Buz"),UiLanguage.pick("Night", "Gece"),UiLanguage.pick("Pearl", "İnci"),UiLanguage.pick("Crystal", "Kristal"),UiLanguage.pick("Clear", "Saf cam"),UiLanguage.pick("Liquid", "Sıvı cam")};
-        Button[] choices=new Button[6];
+        satin=prefs.getBoolean("satin",false);
+        Button[] choices=new Button[7];
         for(int row=0; row<2; row++){
             LinearLayout group=new LinearLayout(activity);
             for(int col=0; col<3; col++){
@@ -118,6 +120,16 @@ final class GlassControls {
             }
             panel.addView(group,row);
         }
+        Button satinButton = new Button(activity);
+        choices[6] = satinButton;
+        satinButton.setText(UiLanguage.pick("Satin glass · raised logo", "Saten cam · kabartmalı logo"));
+        satinButton.setAllCaps(false);
+        styleButton(satinButton,satin,gap);
+        satinButton.setOnClickListener(v -> {
+            for(Button item:choices) styleButton(item,item==v,gap);
+            preset(6);
+        });
+        panel.addView(satinButton,0);
         TextView heading=new TextView(activity);
         heading.setText(UiLanguage.pick("Presets", "Hazır stiller"));
         heading.setTextSize(16);
@@ -179,7 +191,7 @@ final class GlassControls {
                     done.run();
                 })
                 .setPositiveButton(UiLanguage.pick("Save", "Kaydet"), (d,i) -> {
-                    prefs.edit().putInt("mode", mode.getSelectedItemPosition()).putBoolean("tint", tint.isChecked())
+                    prefs.edit().putBoolean("satin",satin).putInt("mode", mode.getSelectedItemPosition()).putBoolean("tint", tint.isChecked())
                             .putInt("hue", hue.getProgress()).putInt("opacity", opacity.getProgress())
                             .putInt("size", size.getProgress()).putInt("reflect", reflect.getProgress())
                             .putInt("edgeLight", edgeLight.getProgress())
@@ -203,6 +215,16 @@ final class GlassControls {
     }
 
     private void preset(int i) {
+        satin = i == 6;
+        if (satin) {
+            mode.setSelection(2); solid.setChecked(false); adaptive.setChecked(false);
+            cherry.setChecked(true); frost.setChecked(false); tint.setChecked(false);
+            margin.setProgress(0); opacity.setProgress(21); size.setProgress(184);
+            reflect.setProgress(76); edgeLight.setProgress(66); edgeShadow.setProgress(34);
+            width.setProgress(25); radius.setProgress(61); inkAlpha.setProgress(99);
+            angle.setProgress(0); relief.setProgress(78); bend.setProgress(66);
+            spread.setProgress(40); update(); return;
+        }
         relief.setProgress(i==5 ? 86 : 0);
         cherry.setChecked(i == 4 || i == 5);
         frost.setChecked(i == 3);
@@ -267,6 +289,7 @@ final class GlassControls {
         int request = revision;
         strip.invalidate();
         Bundle draft = new Bundle();
+        draft.putBoolean("satin",satin);
         draft.putInt("margin", margin.getProgress());
         draft.putInt("radius", radius.getProgress());
         draft.putInt("angle", angle.getProgress());

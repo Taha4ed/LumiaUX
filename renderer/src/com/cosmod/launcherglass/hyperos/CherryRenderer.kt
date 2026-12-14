@@ -51,6 +51,11 @@ object CherryRenderer {
     fun preview(context: Context, draft: Bundle, dark: Boolean, pkg: String): Bitmap =
         draw(context, null, "", 2, dark, pkg, draft)
 
+    @JvmStatic
+    fun previewApp(context: Context, draft: Bundle, dark: Boolean, style: Int,
+                   source: Drawable?, label: String, pkg: String): Bitmap =
+        draw(context, source, label, style, dark, pkg, draft)
+
     private fun draw(context: Context, source: Drawable?, label: String, style: Int,
                      dark: Boolean, pkg: String, draft: Bundle?): Bitmap {
         val flux = style != 0
@@ -62,6 +67,7 @@ object CherryRenderer {
         val hue = setting("hue", 210).toFloat()
         val reflect = setting("reflect", 70)
         val tinted = draft?.getBoolean("tint") ?: prefs.getBoolean("tint", false)
+        val satin = glass && (draft?.getBoolean("satin") ?: prefs.getBoolean("satin",false))
         val ink = when {
             !glass -> palette.foreground
             tinted -> Color.HSVToColor(floatArrayOf(hue, if (dark) .38f else .8f, if (dark) 1f else .38f))
@@ -74,12 +80,12 @@ object CherryRenderer {
         if (glass) {
             if (draft != null || glassPlate == null) {
                 val plate = Bitmap.createBitmap(
-                GlassLens.pixels(if (tinted) Color.HSVToColor(floatArrayOf(hue, .6f, .85f)) else palette.background,
+                GlassLens.pixels(if (tinted) Color.HSVToColor(floatArrayOf(hue, .6f, .85f)) else if (satin) 0xffcdb197.toInt() else palette.background,
                     dark, setting("opacity", 32), if (setting("relief",0)==0 && (draft?.getBoolean("cherry") ?: prefs.getBoolean("cherry",false))) 0 else reflect,
                     setting("edgeLight", 30), setting("edgeShadow", 15),
                     draft?.getBoolean("solid") ?: prefs.getBoolean("solid", true),
                     setting("radius", 65), setting("angle", 0), setting("width", 11), setting("margin", 0),
-                    draft?.getBoolean("frost") ?: prefs.getBoolean("frost", false), setting("relief",0)),
+                    draft?.getBoolean("frost") ?: prefs.getBoolean("frost", false), setting("relief",0), satin),
                 SIZE, SIZE, Bitmap.Config.ARGB_8888
                 )
                 if (draft == null) glassPlate = plate else samplePlate = plate
@@ -92,9 +98,7 @@ object CherryRenderer {
         val glyph = mark?.let { Glyph(it, true) } ?: source?.let { extractGlyph(it, glass) }
         if (glyph == null) {
             drawInitial(canvas, paint, label, ink)
-            return result
-        }
-        try {
+        } else try {
             val bounds = GlassLens.contentBounds(pixels(glyph.bitmap))
             val src = Rect(bounds[0], bounds[1], bounds[2], bounds[3])
             val scale = (if (glass) setting("size", 180).toFloat() * (121 - setting("margin", 0)) / 121f else 180f) / maxOf(src.width(), src.height())
@@ -139,6 +143,11 @@ object CherryRenderer {
                 floatArrayOf(0f,.35f,.56f,.76f,1f), Shader.TileMode.CLAMP)
             paint.alpha = (reflect * 2.55f).roundToInt()
             canvas.drawPaint(paint)
+            if (satin) {
+                val rgba = pixels(result)
+                GlassLens.emboss(rgba, setting("angle",0), reflect, setting("edgeShadow",34))
+                result.setPixels(rgba,0,SIZE,0,0,SIZE,SIZE)
+            }
             samplePlate?.let {
                 paint.reset()
                 paint.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_OVER)

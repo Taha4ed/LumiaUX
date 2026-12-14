@@ -29,7 +29,7 @@ internal object GlassLens {
 
     fun pixels(tint: Int, dark: Boolean, opacity: Int = 32, reflect: Int = 70,
                edgeLight: Int = 0, edgeShadow: Int = 0, solid: Boolean = false, radius: Int = 65,
-               angle: Int = 0, width: Int = 11, margin: Int = 0, frost: Boolean = false, relief: Int = 0): IntArray {
+               angle: Int = 0, width: Int = 11, margin: Int = 0, frost: Boolean = false, relief: Int = 0, satin: Boolean = false): IntArray {
         val r = radius.coerceIn(24, 121).toFloat()
         val a = Math.toRadians(angle.toDouble())
         val c = cos(a).toFloat()
@@ -62,13 +62,19 @@ internal object GlassLens {
                 val focus = (t-4f)/span
                 val caustic = exp(-focus*focus)*(.08f+.37f*max(-dot,0f).pow(2)+.16f*glint)
                 val sheen = (.5f-.48f*v).coerceIn(0f,1f).pow(4)*.15f
-                val light = (weight * (edgeLight*.01f*(rimLight+caustic)+strength*sheen)).coerceIn(0f,.98f)
+                // Soft reflected light from opposite sides of the curved lip.
+                val softbox = if (satin) {
+                    val band = (t - span*.7f) / (span*1.18f)
+                    exp(-band*band) * (.28f*max(-dot,0f).pow(4) + .13f*glint) +
+                        .13f*exp(-((v+.68f+.19f*u)/.42f).pow(2))
+                } else 0f
+                val light = (weight * (edgeLight*.01f*(rimLight+caustic)+strength*(sheen+softbox))).coerceIn(0f,.98f)
                 val shade = weight*edgeShadow*.01f*(.25f+.53f*max(dot,0f))*exp(-((t-10f)/12f).pow(2))
                 val body = if (solid) 1f else opacity*.01f
                 val alpha = light+(1-light)*(shade+(1-shade)*body)
                 fun channelAt(bit:Int):Int {
                     val pigment = ((tint ushr bit) and 255)/255f
-                    val base = if (dark) .08f+.2f*pigment else .64f+.34f*pigment
+                    val base = if (satin && dark) .38f*pigment+.09f else if (dark) .08f+.2f*pigment else .64f+.34f*pigment
                     return (255f*(light+(1-light)*(1-shade)*body*base)/max(.001f,alpha)).roundToInt().coerceIn(0,255)
                 }
                 val a8 = (255f*alpha*(depth+.5f).coerceIn(0f,1f)).roundToInt()
@@ -125,5 +131,55 @@ internal object GlassLens {
                 (channel(8) shl 8) or channel(0)
         }
         return output
+    }
+
+    // Shade only the logo alpha, before compositing the transparent glass plate.
+    fun emboss(rgba: IntArray, angle: Int, reflection: Int, shadow: Int) {
+        val a = Math.toRadians(angle.toDouble())
+        val c = cos(a).toFloat()
+        val s = sin(a).toFloat()
+        val strength = reflection / 100f
+        val mask = IntArray(rgba.size) { rgba[it] ushr 24 }
+        val blur = mask.copyOf()
+        val tmp = IntArray(mask.size)
+        // Two separable box passes give a soft contact shadow without a GPU.
+        repeat(2) {
+            for (y in 0 until SIZE) {
+                var sum = 0
+                for (x in -4 until SIZE) {
+                    if (x+4 < SIZE) sum += blur[y*SIZE+x+4]
+                    if (x>=5) sum -= blur[y*SIZE+x-5]
+                    if (x>=0) tmp[y*SIZE+x] = sum/9
+                }
+            }
+            for (x in 0 until SIZE) {
+                var sum = 0
+                for (y in -4 until SIZE) {
+                    if (y+4 < SIZE) sum += tmp[(y+4)*SIZE+x]
+                    if (y>=5) sum -= tmp[(y-5)*SIZE+x]
+                    if (y>=0) blur[y*SIZE+x] = sum/9
+                }
+            }
+        }
+        val dx = (2*c-5*s).roundToInt()
+        val dy = (2*s+5*c).roundToInt()
+        for (i in rgba.indices) {
+            val x = i%SIZE
+            val y = i/SIZE
+            val alpha = mask[i]
+            val shade = if (x-dx in 0 until SIZE && y-dy in 0 until SIZE)
+                blur[(y-dy)*SIZE+x-dx]*shadow/100 else 0
+            val out = alpha + shade*(255-alpha)/255
+            if (out == 0) continue
+            val slope = if (x in 2..253 && y in 2..253)
+                (c*(mask[i+512]-mask[i-512])-s*(mask[i+2]-mask[i-2]))/255f else 0f
+            val v = (.5f+((y-128)*c-(x-128)*s)/186f).coerceIn(0f,1f)
+            val gain = 1f+strength*(.055f-.39f*v*v+.23f*slope)
+            fun channel(bit:Int):Int {
+                val value = ((rgba[i] ushr bit) and 255)
+                return ((value*gain).roundToInt().coerceIn(0,255)*alpha + 14*(out-alpha))/out
+            }
+            rgba[i]=(out shl 24) or (channel(16) shl 16) or (channel(8) shl 8) or channel(0)
+        }
     }
 }
