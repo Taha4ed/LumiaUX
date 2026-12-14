@@ -9,7 +9,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Taha4ed/LumiaUX/releases">Download</a> ·
+  <a href="https://github.com/Taha4ed/LumiaUX/raw/1feaa9d663a620b95614501065d1e095b6b6a945/LumiaUX-v0.1.0-beta.6-arm64.apk">Download Beta 6 APK · ARM64</a> ·
+  <a href="https://github.com/Taha4ed/LumiaUX/releases">All releases</a> ·
   <a href="README.tr.md">Türkçe</a> ·
   <a href="BUILD.md">Build</a> ·
   <a href="COPYING">License</a>

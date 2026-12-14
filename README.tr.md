@@ -4,7 +4,7 @@
 
 LumiaUX İngilizce açılır. Türkçeye geçmek için **Options → Language → Türkçe** yolunu kullan.
 
-[Sürümleri indir](https://github.com/Taha4ed/LumiaUX/releases) · [English](README.md) · [Derleme](BUILD.md)
+[Beta 6 APK indir · ARM64](https://github.com/Taha4ed/LumiaUX/raw/1feaa9d663a620b95614501065d1e095b6b6a945/LumiaUX-v0.1.0-beta.6-arm64.apk) · [Tüm sürümler](https://github.com/Taha4ed/LumiaUX/releases) · [English](README.md) · [Derleme](BUILD.md)
 
 LumiaUX, Xiaomi HyperOS 4 için ikon temaları üretir. Camın derinliğini, renk tonunu, ışık yönünü ve logo boyutunu önizleyebilir, ardından temayı uygulayabilir veya MTZ olarak dışa aktarabilirsin.
 
